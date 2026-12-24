@@ -4,7 +4,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 export class PoseInput {
   constructor(video) { this.v = video; this.lm = null; this.seenAt = 0; this.last = 0; this.frame = -1; this.center = null; this.reset(); }
-  reset() { this.ctl = { x: 0, y: 0, arms: [null, null], aim: [null, null], cross: false, up: false }; this.hold = { cross: 0, up: 0 }; this.armA = [[1.9, 1.7], [1.2, 1.4]]; }
+  reset() { this.ctl = { x: 0, y: 0, arms: [null, null], aim: [null, null], cross: false, up: false, hips: false }; this.hold = { cross: 0, up: 0, hips: 0 }; this.armA = [[1.9, 1.7], [1.2, 1.4]]; }
 
   async openCamera() {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NotSupportedError' });
@@ -58,9 +58,11 @@ export class PoseInput {
     const [ls, , lw] = A, [rs, , rw] = B, head = L[0].y, lo = mid.y + S * 1.5;
     const crossed = lw.x > rw.x + S * .08 && min(lw.y, rw.y) > head - S * .2 && max(lw.y, rw.y) < lo && lw.x > ls.x && rw.x < rs.x;
     const both = lw.y < head - S * .25 && rw.y < head - S * .25;
-    if (crossed) C.aim = [null, null];
+    // 叉腰：兩邊手肘往外撐，手腕收回腰側
+    const akimbo = [[A, -1], [B, 1]].every(([[s, e, w], d]) => (e.x - s.x) * d > S * .22 && (e.x - w.x) * d > S * .16 && e.y > s.y + S * .3 && w.y > e.y && w.y > s.y + S * .7 && w.y < s.y + S * 2) && rw.x - lw.x > S * .5;
+    if (crossed || akimbo) C.aim = [null, null];
     this.hold.cross = crossed ? this.hold.cross + dt : 0; this.hold.up = both ? this.hold.up + dt : 0;
-    C.cross = this.hold.cross > .15; C.up = this.hold.up > .22;
+    this.hold.hips = akimbo ? this.hold.hips + dt : 0; C.hips = this.hold.hips > .4; C.cross = this.hold.cross > .15; C.up = this.hold.up > .22;
     // 臉的位置，給英雄頭盔用（影片像素座標）
     const h = this.v.videoHeight || 480, eye = { x: (L[2].x + L[5].x) / 2, y: (L[2].y + L[5].y) / 2 }, mo = { x: (L[9].x + L[10].x) / 2, y: (L[9].y + L[10].y) / 2 };
     const r = max(hypot(eye.x - mo.x, eye.y - mo.y) * 1.75, abs(L[7].x - L[8].x) * .6), f = { x: eye.x * .45 + mo.x * .55, y: eye.y * .55 + mo.y * .45, r };

@@ -22,7 +22,12 @@ const cards = A.HEROES.map((h, i) => {
   const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--c', h.bg); b.setAttribute('role', 'radio');
   b.innerHTML = `<canvas width="400" height="540"></canvas>${h.name}<small>${h.title}</small>`; b.onclick = () => { pick(i); unlock(); sfx('pick'); }; $('cards').append(b); return { b, c: b.querySelector('canvas').getContext('2d') };
 });
+const mates = A.HEROES.map((h, i) => {
+  const b = document.createElement('button'), k = document.createElement('canvas'); k.width = k.height = 160; b.className = 'mate'; b.style.setProperty('--c', h.bg); b.setAttribute('aria-label', `變身成${h.name}`); b.append(k);
+  A.drawHero(k.getContext('2d'), h, { x: 80, y: 176, s: 1.32, t: 1, vx: 0, rot: 0, noCape: true }); b.onclick = () => { press.swap = A.HEROES[i]; }; $('team').append(b); return b;
+});
 function pick(i) {
+  mates.forEach((b, j) => b.setAttribute('aria-pressed', i === j));
   hero = A.HEROES[i]; cards.forEach((k, j) => k.b.setAttribute('aria-checked', i === j)); body.style.setProperty('--hero', hero.id === 'ice' ? '#6fd4ff' : hero.id === 'star' ? '#ff6ec4' : hero.acc);
   $('moves').innerHTML = hero.moves.map(([n, d], j) => `<li><svg><use href="#${['g-point', 'g-cross', 'g-up'][j]}"/></svg><i>${['伸手', '雙手交叉', '雙手舉高'][j]}</i><b>${n}</b><span>${d}</span></li>`).join('');
   $('bSkill').lastElementChild.textContent = hero.moves[1][0]; $('bUlt').lastElementChild.textContent = hero.moves[2][0];
@@ -55,11 +60,11 @@ function tickCalib(dt) {
     const fits = pose.visible && pose.body.s < .42; k.t = fits ? k.t + dt : 0; const n = 3 - Math.floor(k.t / .8);
     if (pose.visible && !fits) say('再退後一點', '讓鏡頭看到你的頭和雙手。'); else if (fits) say('很好，站著別動', '這裡就是你的起飛點。'); else say('站到 iPad 前面', '把 iPad 立好，退後大約兩大步。');
     if (k.n !== n) { k.n = n; $('count').textContent = k.t > 0 && n > 0 ? n : ''; if (k.t > 0) sfx('tick'); }
-    if (n <= 0) { pose.calibrate(); k.step = 'try'; $('count').textContent = ''; $('tries').hidden = $('calGo').hidden = false; document.querySelectorAll('#tries li').forEach(l => l.classList.remove('ok')); sfx('ready'); say('試試三個動作', '伸手的方向，就是發射和上下飛的方向。'); }
+    if (n <= 0) { pose.calibrate(); k.step = 'try'; $('count').textContent = ''; $('tries').hidden = $('calGo').hidden = false; document.querySelectorAll('#tries li').forEach(l => l.classList.remove('ok')); sfx('ready'); say('試試四個動作', '伸手的方向，就是發射和上下飛的方向。'); }
   } else {
-    const C = pose.ctl, now = { aim: C.aim.some(a => a !== null), cross: C.cross, up: C.up };
+    const C = pose.ctl, now = { aim: C.aim.some(a => a !== null), cross: C.cross, up: C.up, hips: C.hips };
     if (pose.visible) for (const q in now) if (now[q] && !k.done[q]) { k.done[q] = 1; sfx('pick'); document.querySelector(`#tries [data-k=${q}]`).classList.add('ok'); }
-    if (k.done.aim && k.done.cross && k.done.up) { k.end = (k.end || 0) + dt; say('變身完成！', '出發打怪獸。'); if (k.end > 1.2) startGame('cam'); }
+    if (k.done.aim && k.done.cross && k.done.up && k.done.hips) { k.end = (k.end || 0) + dt; say('變身完成！', '出發打怪獸。'); if (k.end > 1.2) startGame('cam'); }
   }
 }
 $('calGo').onclick = () => startGame('cam');
@@ -68,12 +73,12 @@ function startTouch() { run++; pose.stop(); startGame('touch'); }
 /* ---- 遊戲 ---- */
 let wake = null; const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch { } };
 function startGame(m) {
-  mode = m; calib = null; body.classList.toggle('touch', m === 'touch'); paused = false; $('menu').hidden = $('lost').hidden = true; press.skill = press.ult = false; drag.on = null;
-  game = new Game(hero, m === 'cam' ? pose.drawFace : null, { end: result, ready: () => hint(m === 'cam' ? '必殺技好了，雙手舉高！' : '必殺技好了，按大圓鈕！', 4) });
+  mode = m; calib = null; body.classList.toggle('touch', m === 'touch'); paused = false; $('menu').hidden = $('lost').hidden = true; press.skill = press.ult = false; press.swap = null; drag.on = null;
+  game = new Game(hero, m === 'cam' ? pose.drawFace : null, { swap: h => { pick(A.HEROES.indexOf(h)); if (!swapped) { swapped = true; hint('每位英雄的技能分開冷卻，換人就能再放一招', 5); } }, end: result, ready: () => hint(m === 'cam' ? '必殺技好了，雙手舉高！' : '必殺技好了，按大圓鈕！', 4) });
   game.resize(W, H); game.hudR = hudR; game.p.x = W * .3; show('play'); music(true); keepAwake();
-  hint(m === 'cam' ? '身體左右移動閃躲，手伸向怪物發射' : '手指拖曳就能飛，靠近會自動攻擊', 6);
+  swapped = tipped = false; hint(m === 'cam' ? '身體左右移動閃躲，手伸向怪物發射' : '手指拖曳就能飛，靠近會自動攻擊', 6);
 }
-let hintT = 0; function hint(s, d) { $('hint').textContent = s; $('hint').classList.add('on'); hintT = d; }
+let swapped = false, tipped = false, hintT = 0; function hint(s, d) { $('hint').textContent = s; $('hint').classList.add('on'); hintT = d; }
 function pause(v) { if (!game || body.dataset.screen !== 'play') return; paused = v; $('menu').hidden = !v; $('recal').hidden = mode !== 'cam'; music(!v, !!game.boss); }
 $('pause').onclick = () => pause(true); $('resume').onclick = () => { unlock(); pause(false); };
 $('recal').onclick = () => { pose.calibrate(); pause(false); hint('對準好了', 2); };
@@ -86,13 +91,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 cv.addEventListener('pointerdown', e => { if (drag.on === null) { drag.on = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; cv.setPointerCapture(e.pointerId); } });
 cv.addEventListener('pointermove', e => { if (e.pointerId !== drag.on) return; const k = W / innerWidth * 1.35; drag.dx += (e.clientX - drag.x) * k; drag.dy += (e.clientY - drag.y) * k; drag.x = e.clientX; drag.y = e.clientY; });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === drag.on) drag.on = null; });
-addEventListener('keydown', e => { keys[e.code] = true; if (body.dataset.screen !== 'play') return; if (e.code === 'KeyJ') press.skill = true; if (e.code === 'KeyK') press.ult = true; if (e.code === 'Escape' && !e.repeat) pause(!paused); });
+addEventListener('keydown', e => { keys[e.code] = true; if (body.dataset.screen !== 'play') return; if (e.code === 'KeyJ') press.skill = true; if (e.code === 'KeyK') press.ult = true; if (/^Digit[1-5]$/.test(e.code)) press.swap = A.HEROES[e.code[5] - 1]; if (e.code === 'Escape' && !e.repeat) pause(!paused); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 function controls(dt) {
   const btn = { cross: press.skill, up: press.ult }; press.skill = press.ult = false;
-  if (mode === 'cam') { const C = pose.ctl; return { x: C.x, y: C.y, arms: C.arms, aim: C.aim, cross: C.cross || btn.cross, up: C.up || btn.up }; }
+  if (mode === 'cam') { const C = pose.ctl; return { x: C.x, y: C.y, arms: C.arms, aim: C.aim, hips: C.hips, cross: C.cross || btn.cross, up: C.up || btn.up }; }
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
   // 拖曳量分幾格消化，飛起來比較滑順
   const f = Math.min(1, dt * 14), o = { auto: true, dx: drag.dx + kx * 460 * dt / f, dy: drag.dy + ky * 460 * dt / f, aim: [null, null], arms: [null, null], ...btn }; drag.dx *= 1 - f; drag.dy *= 1 - f; return o;
@@ -118,7 +123,7 @@ function frame(now) {
   c.setTransform(K, 0, 0, K, 0, 0);
   if (scr === 'play' && game) {
     const lost = mode === 'cam' && !pose.visible && !game.over; $('lost').hidden = !lost || paused;
-    if (!paused && !lost) { game.update(dt, controls(dt)); if ((hintT -= dt) < 0) $('hint').classList.remove('on'); }
+    if (!paused && !lost) { if (press.swap) { game.swap(press.swap); press.swap = null; } if (!swapped && !tipped && game.elapsed > 11) { tipped = true; hint(mode === 'cam' ? '雙手叉腰，變身成下一位英雄' : '點左邊的頭像，變身成別的英雄', 5); } game.update(dt, controls(dt)); if ((hintT -= dt) < 0) $('hint').classList.remove('on'); }
     game.draw(c);
     if (game.takeSnap && (game.cut ? game.cut.t > .6 : game.over)) { game.takeSnap = false; if (game.cut) snapshot(); }
     const sk = 100 - game.skill / 7 * 100; $('bSkill').style.setProperty('--v', sk); $('bUlt').style.setProperty('--v', game.energy); $('bSkill').classList.toggle('ready', sk >= 100 && !!game.fighting()); $('bUlt').classList.toggle('ready', game.energy >= 100);
@@ -136,4 +141,4 @@ function frame(now) {
   if (scr === 'calib') tickCalib(dt);
 }
 requestAnimationFrame(frame);
-if (location.hash === '#test') window.__t = { get game() { return game; }, pose, startGame, pick, tickCalib };
+if (location.hash === '#test') window.__t = { HEROES: A.HEROES, get game() { return game; }, pose, startGame, pick, tickCalib };

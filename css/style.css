@@ -77,3 +77,11 @@ body.touch #mini{display:none}
 @media (max-width:600px){.cards{flex-wrap:wrap;justify-content:center}.card{flex:0 0 30%}.moves svg{width:40px;height:40px}.moves li{padding:6px 12px}.hint{bottom:170px}#mini{width:100px}#stats div{padding:8px 14px}}
 @media (max-height:520px){.card canvas{aspect-ratio:200/150}.moves span,.fine{display:none}.moves svg{width:36px;height:36px}.moves li{padding:4px 12px}}
 @media (prefers-reduced-motion:reduce){.act.ready{animation:none}.card{transition:none}}
+
+.swaptip{display:flex;align-items:center;gap:.5em;font-size:clamp(16px,2.4vmin,20px);padding:.1em .9em}
+.swaptip svg{width:42px;height:42px;flex:none}
+.team{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + clamp(56px,9vmin,84px));display:flex;flex-direction:column;gap:8px}
+.mate{width:clamp(44px,8.4vmin,70px);aspect-ratio:1;padding:0;border:4px solid var(--ink);border-radius:50%;background:var(--c);overflow:hidden;cursor:pointer;touch-action:manipulation;opacity:.85;transition:transform .18s cubic-bezier(.2,1.6,.4,1)}
+.mate canvas{width:100%;height:100%;display:block}
+.mate[aria-pressed=true]{opacity:1;transform:translateX(8px) scale(1.16);box-shadow:0 0 0 4px #fff}
+@media (max-height:520px){.team{gap:3px}.mate{width:36px}.swaptip{display:none}}

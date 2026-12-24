@@ -16,8 +16,16 @@ export class Game {
   constructor(hero, face, hooks) {
     this.h = hero; this.face = face; this.hooks = hooks; this.W = 960; this.H = 720; this.t = 0; this.sx = 0;
     this.p = { x: 240, y: 360, vx: 0, vy: 0, hp: 6, inv: 0, giant: 0, scale: 1, cd: [0, 0], arms: [[1.9, 1.7], [1.2, 1.4]] };
-    Object.assign(this, { mons: [], shots: [], bad: [], fx: [], parts: [], words: [], items: [], acts: [], score: 0, kills: 0, combo: 0, comboT: 0, best: 0, energy: 0, skill: 0, stage: -1, queue: [], boss: null, freeze: 0, shake: 0, over: false, cut: null, snap: null, elapsed: 0 });
+    Object.assign(this, { mons: [], shots: [], bad: [], fx: [], parts: [], words: [], items: [], acts: [], score: 0, kills: 0, combo: 0, comboT: 0, best: 0, energy: 0, cds: {}, swapT: 0, stage: -1, queue: [], boss: null, freeze: 0, shake: 0, over: false, cut: null, snap: null, elapsed: 0 });
     this.nextStage();
+  }
+  // 每位英雄的技能各自冷卻，換人就能馬上放另一招
+  get skill() { return this.cds[this.h.id] || 0; }
+  set skill(v) { this.cds[this.h.id] = v; }
+  swap(h) {
+    if (h === this.h || this.swapT > 0 || this.over || this.cut) return false;
+    const p = this.p; this.h = h; this.swapT = 1.4; p.inv = max(p.inv, 1); p.cd = [0, 0]; p.spin = .45; sfx('ready');
+    this.explode(p.x, p.y, 95 * p.scale, '#fff', h.acc); this.ring(p.x, p.y, 230, h.acc, .5); this.spark(p.x, p.y, 16, h.glow); this.words = this.words.filter(w => !w.big); this.words.push({ x: p.x, y: p.y - 185, s: `變身！${h.name}`, t: -.4, big: 1 }); this.hooks.swap?.(h); return true;
   }
   resize(W, H) { if (W === this.W && H === this.H) return; const p = this.p; p.x *= W / this.W; p.y *= H / this.H; this.W = W; this.H = H; }
   nextStage() { this.stage++; this.scene = A.makeScene(this.stage); this.wave = -1; this.gap = 2.4; this.banner(`第 ${this.stage + 1} 關`, STAGES[this.stage].name); }
@@ -32,16 +40,16 @@ export class Game {
     this.elapsed += dt; this.sx += dt * (this.boss ? 60 : 150);
     const p = this.p, { W, H } = this;
     // 移動
-    let tx = p.x, ty = p.y; const ox = p.x, oy = p.y, m = 60;
-    if (c.auto) { tx = clamp(p.x + (c.dx || 0), m, W - m); ty = clamp(p.y + (c.dy || 0), 90, H - 80); p.x += (tx - p.x) * min(1, dt * 14); p.y += (ty - p.y) * min(1, dt * 14); }
+    let tx = p.x, ty = p.y; const ox = p.x, oy = p.y, m = 60, l = 150; // 左邊留給變身頭像
+    if (c.auto) { tx = clamp(p.x + (c.dx || 0), l, W - m); ty = clamp(p.y + (c.dy || 0), 90, H - 80); p.x += (tx - p.x) * min(1, dt * 14); p.y += (ty - p.y) * min(1, dt * 14); }
     else {
-      tx = W / 2 + c.x * (W / 2 - m); p.x += (tx - p.x) * min(1, dt * 6);
+      tx = (W + l - m) / 2 + c.x * (W - l - m) / 2; p.x += (tx - p.x) * min(1, dt * 6);
       let v = c.y * 460; const on = c.aim.filter(a => a !== null); if (on.length) { const s = on.reduce((q, a) => q + sin(a), 0) / on.length; if (abs(s) > .16) v += (s - Math.sign(s) * .16) * 560; }
       p.vyc = (p.vyc || 0) + (v - (p.vyc || 0)) * min(1, dt * 7); p.y = clamp(p.y + p.vyc * dt, 90, H - 80);
     }
     p.vx += ((p.x - ox) / dt / 420 - p.vx) * min(1, dt * 7); p.vy += ((p.y - oy) / dt / 420 - p.vy) * min(1, dt * 7);
     p.inv = max(0, p.inv - dt); p.giant = max(0, p.giant - dt); p.scale += ((p.giant > 0 ? 2.3 : 1) - p.scale) * min(1, dt * 6);
-    this.skill = max(0, this.skill - dt); this.freeze = max(0, this.freeze - dt); this.comboT -= dt; if (this.comboT < 0) this.combo = 0;
+    for (const k in this.cds) this.cds[k] = max(0, this.cds[k] - dt); this.swapT = max(0, this.swapT - dt); p.spin = max(0, (p.spin || 0) - dt); if (c.hips) this.swap(A.HEROES[(A.HEROES.indexOf(this.h) + 1) % A.HEROES.length]); this.freeze = max(0, this.freeze - dt); this.comboT -= dt; if (this.comboT < 0) this.combo = 0;
     // 出手
     let aim = c.aim, arms = c.arms;
     if (c.auto) { const n = this.near(p.x, p.y, 9999); const a = n ? atan2(n.y - p.y, n.x - p.x) : 0, k = cos(a) >= 0 ? 1 : 0; aim = [null, null]; if (n) aim[k] = a; arms = [[1.95, 1.7], [1.2, 1.45]]; if (n) arms[k] = [a, a]; }
@@ -223,7 +231,7 @@ export class Game {
     const beam = this.acts.find(a => a.k === 'beam');
     if (beam?.a !== undefined) { const s = min(1, beam.t * 6, (beam.d - beam.t) * 5), L = W + H; c.save(); c.translate(p.x, p.y - 10); c.rotate(beam.a); const cs = ['#1a1235', '#ff3d9a', '#ff9a3e', '#ffe45e', '#5fe08a', '#4fb4ff', '#fff']; cs.forEach((k, i) => { const w = (142 - i * 19 + sin(t * 40 + i) * 5) * s; c.fillStyle = k; c.beginPath(); c.roundRect(20, -w / 2, L, w, w / 2); c.fill(); }); c.restore(); }
     // 英雄
-    if (!this.over || this.win) this.drawHero(c, p.inv > 0 && !this.cut && p.giant <= 0 && !beam && (t * 14 | 0) % 2 ? .45 : 1); else this.drawHero(c, max(0, .9));
+    if (!this.over || this.win) this.drawHero(c, p.inv > 0 && !(p.spin > 0) && !this.cut && p.giant <= 0 && !beam && (t * 14 | 0) % 2 ? .45 : 1); else this.drawHero(c, max(0, .9));
     const fe = this.acts.find(a => a.k === 'feather'); if (fe) { const s = min(1, fe.t * 4, (fe.d - fe.t) * 4); A.glow(c, p.x, p.y, 170 * s, '#ff7a1a', .5); for (let i = 0; i < 8; i++) { const q = t * 4 + i * TAU / 8, x = p.x + cos(q) * 118 * s, y = p.y - 8 + sin(q) * 118 * s; c.save(); c.translate(x, y); c.rotate(q + PI); A.shape(c, k => { k.moveTo(-12, 12); k.quadraticCurveTo(-16, -14, 0, -34); k.quadraticCurveTo(16, -14, 12, 12); k.quadraticCurveTo(0, 22, -12, 12); }, i % 2 ? '#ffd23e' : '#ff5a1a', 4.5); c.restore(); } }
     for (const b of this.shots) this.drawShot(c, b);
     for (const a of this.acts) { if (a.k === 'phoenix' && a.x !== undefined) A.drawPhoenix(c, a.x, a.y, 1.5, t, a.dir); if (a.k === 'crystal') A.drawCrystal(c, a.x, a.y0 + (a.y1 - a.y0) * (a.t / a.d) ** 2, a.s, .15); }
@@ -235,7 +243,7 @@ export class Game {
   iced(c, m) { c.save(); c.globalAlpha = .62; A.shape(c, A.poly([0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 7 * TAU + m.r, r = m.r * (i % 2 ? 1.22 : 1.4); return [m.x + cos(a) * r, m.y + sin(a) * r]; })), '#9fe6ff', 5, '#eafcff'); c.restore(); }
   drawHero(c, al = 1) {
     const p = this.p; c.globalAlpha = al; const low = p.hp <= 0;
-    A.drawHero(c, this.h, { x: p.x, y: p.y + 10, s: p.scale, t: this.t, vx: p.vx, vy: p.vy, capeX: -clamp(p.vx, -1, 1) * 1.1 - .55 + sin(this.t * 3) * .08, rot: low ? 1.2 : clamp(p.vx, -1, 1) * .34, arms: p.arms, face: this.face, glow: p.glow, mood: low || p.inv > 1 && !this.cut ? 'hurt' : this.win ? 'joy' : p.glow?.some(Boolean) ? 'fierce' : '' }); c.globalAlpha = 1;
+    A.drawHero(c, this.h, { x: p.x, y: p.y + 10, s: p.scale, t: this.t, vx: p.vx, vy: p.vy, capeX: -clamp(p.vx, -1, 1) * 1.1 - .55 + sin(this.t * 3) * .08, rot: low ? 1.2 : clamp(p.vx, -1, 1) * .34 + (calm ? 0 : (p.spin || 0) / .45 * TAU), arms: p.arms, face: this.face, glow: p.glow, mood: low || p.inv > 1 && !this.cut ? 'hurt' : this.win ? 'joy' : p.glow?.some(Boolean) ? 'fierce' : '' }); c.globalAlpha = 1;
   }
   drawShot(c, b) {
     const a = atan2(b.vy, b.vx), t = b.t;

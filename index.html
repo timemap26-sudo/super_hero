@@ -26,6 +26,7 @@
   <symbol id="g-point" viewBox="0 0 64 64"><use href="#body"/><path d="M42 33h18M22 33l-7 9 3 9" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="g-cross" viewBox="0 0 64 64"><circle cx="32" cy="13" r="8" fill="currentColor"/><path d="M20 56 47 30M44 56 17 30" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></symbol>
   <symbol id="g-up" viewBox="0 0 64 64"><use href="#body" y="6"/><path d="M22 39 12 26 14 8M42 39l10-13-2-18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-hips" viewBox="0 0 64 64"><use href="#body"/><path d="M22 33 9 43l13 9M42 33l13 10-13 9" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
 <canvas id="game"></canvas>
@@ -42,6 +43,7 @@
   <h2>你要當誰？</h2>
   <div class="cards" id="cards" role="radiogroup" aria-label="選擇英雄"></div>
   <ul class="moves" id="moves"></ul>
+  <p class="lead swaptip"><svg><use href="#g-hips"/></svg>玩到一半，雙手叉腰就能變身成下一位</p>
   <div class="row"><button class="btn big" id="startCam">用鏡頭玩</button><button class="btn alt" id="startTouch">用手指玩</button></div>
   <p class="fine">鏡頭畫面只在這台 iPad 上處理，不會上傳，也不會錄影。</p>
 </section>
@@ -51,13 +53,14 @@
   <h2 id="calMsg">正在打開鏡頭</h2>
   <p class="lead" id="calSub">第一次要下載體感模型，請等一下。</p>
   <ul class="tries" id="tries" hidden>
-    <li data-k="aim"><svg><use href="#g-point"/></svg>伸手發射</li><li data-k="cross"><svg><use href="#g-cross"/></svg>雙手交叉</li><li data-k="up"><svg><use href="#g-up"/></svg>雙手舉高</li>
+    <li data-k="aim"><svg><use href="#g-point"/></svg>伸手發射</li><li data-k="cross"><svg><use href="#g-cross"/></svg>雙手交叉</li><li data-k="up"><svg><use href="#g-up"/></svg>雙手舉高</li><li data-k="hips"><svg><use href="#g-hips"/></svg>叉腰變身</li>
   </ul>
   <div class="row"><button class="btn" id="calGo" hidden>直接開始</button><button class="btn" id="calRetry" hidden>再試一次</button><button class="btn alt" id="calTouch">改用手指玩</button></div>
 </section>
 
 <section id="play">
   <div class="top"><button class="ico" id="mute" aria-label="聲音開關"></button><button class="ico" id="pause" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+  <div class="team" id="team" role="group" aria-label="變身成其他英雄"></div>
   <canvas id="mini" width="240" height="180"></canvas>
   <div class="acts"><button class="act" id="bSkill"><svg><use href="#g-cross"/></svg><span></span></button><button class="act ult" id="bUlt"><svg><use href="#g-up"/></svg><span></span></button></div>
   <div class="hint" id="hint"></div>
