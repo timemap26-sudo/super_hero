@@ -2,32 +2,12 @@
 const { abs, atan2, hypot, max, min } = Math;
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export class PoseInput {
-  constructor(video) { this.v = video; this.lm = null; this.seenAt = 0; this.last = 0; this.frame = -1; this.center = null; this.reset(); }
+// 一位玩家的骨架、手勢和臉
+export class Body {
+  constructor(video) { this.v = video; this.forget(); }
+  forget() { this.lm = this.center = this.face = this.body = null; this.sw = 0; this.seenAt = -1e9; this.reset(); }
   reset() { this.ctl = { x: 0, y: 0, arms: [null, null], aim: [null, null], cross: false, up: false, hips: false }; this.hold = { cross: 0, up: 0, hips: 0 }; this.armA = [[1.9, 1.7], [1.2, 1.4]]; }
-
-  async openCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NotSupportedError' });
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
-    this.v.srcObject = this.stream; await this.v.play();
-  }
-  async loadModel() {
-    if (this.det) return;
-    const { PoseLandmarker } = await import('../vendor/mediapipe/vision_bundle.mjs');
-    const at = p => new URL(p, import.meta.url).href;
-    const files = { wasmLoaderPath: at('../vendor/mediapipe/wasm/vision_wasm_internal.js'), wasmBinaryPath: at('../vendor/mediapipe/wasm/vision_wasm_internal.wasm') };
-    const mk = delegate => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: at('../models/pose_landmarker_lite.task'), delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minTrackingConfidence: .5 });
-    try { this.det = await mk('GPU'); } catch (e) { console.warn('GPU 不可用，改用 CPU', e); this.det = await mk('CPU'); }
-  }
-  stop() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.v.srcObject = null; this.lm = null; this.center = null; }
   get visible() { return !!this.lm && performance.now() - this.seenAt < 900; }
-
-  update(now) {
-    if (!this.det || !this.stream || this.v.readyState < 2 || now - this.last < 30 || this.v.currentTime === this.frame) return;
-    const dt = min(.2, (now - this.last) / 1000); this.last = now; this.frame = this.v.currentTime;
-    let r; try { r = this.det.detectForVideo(this.v, now); } catch (e) { console.warn(e); return; }
-    if (r.landmarks[0]) this.feed(r.landmarks[0], dt);
-  }
 
   // lm: 正規化座標（未鏡像）。轉成鏡像、以畫面高度為單位，左右就和玩家看到的一致。
   feed(raw, dt) {
@@ -71,19 +51,70 @@ export class PoseInput {
   calibrate() { if (this.body) this.center = { ...this.body }; }
 
   drawFace = (c, rx, ry) => {
-    if (!this.stream || !this.face || !this.lm) return false;
+    if (!this.v.srcObject || !this.face || !this.lm) return false;
     const { x, y, r } = this.face, k = ry / r, w = this.v.videoWidth, h = this.v.videoHeight;
     c.save(); c.scale(-k, k); c.translate(-(w - x), -y); c.drawImage(this.v, 0, 0, w, h); c.restore(); return true;
   };
-  drawPreview(c, W, H, col) {
+}
+
+export class PoseInput {
+  constructor(video) { this.v = video; this.last = 0; this.frame = -1; this.count = 1; this.bodies = [new Body(video), new Body(video)]; }
+  get active() { return this.bodies.slice(0, this.count); }
+  reset() { this.bodies.forEach(b => b.reset()); }
+  forget() { this.bodies.forEach(b => b.forget()); }
+  calibrate() { this.active.forEach(b => { if (b.visible) b.calibrate(); }); }
+
+  async openCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NotSupportedError' });
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    this.v.srcObject = this.stream; await this.v.play();
+  }
+  async loadModel() {
+    if (this.det) { if (this.detCount !== this.count) { await this.det.setOptions({ numPoses: this.count }); this.detCount = this.count; } return; }
+    const { PoseLandmarker } = await import('../vendor/mediapipe/vision_bundle.mjs');
+    const at = p => new URL(p, import.meta.url).href;
+    const files = { wasmLoaderPath: at('../vendor/mediapipe/wasm/vision_wasm_internal.js'), wasmBinaryPath: at('../vendor/mediapipe/wasm/vision_wasm_internal.wasm') };
+    const mk = delegate => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: at('../models/pose_landmarker_lite.task'), delegate }, runningMode: 'VIDEO', numPoses: this.count, minPoseDetectionConfidence: .5, minTrackingConfidence: .5 });
+    try { this.det = await mk('GPU'); } catch (e) { console.warn('GPU 不可用，改用 CPU', e); this.det = await mk('CPU'); }
+    this.detCount = this.count;
+  }
+  stop() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.v.srcObject = null; this.forget(); }
+
+  update(now) {
+    if (!this.det || !this.stream || this.v.readyState < 2 || now - this.last < 30 || this.v.currentTime === this.frame) return;
+    const dt = min(.2, (now - this.last) / 1000); this.last = now; this.frame = this.v.currentTime;
+    let r; try { r = this.det.detectForVideo(this.v, now); } catch (e) { console.warn(e); return; }
+    this.assign(r.landmarks, dt);
+  }
+  // 把偵測到的人配給 1P、2P。第一次看左右站位，之後跟著各自上一次的位置走。
+  assign(found, dt) {
+    if (this.count === 1) { if (found[0]) this.bodies[0].feed(found[0], dt); return; }
+    const asp = (this.v.videoWidth || 640) / (this.v.videoHeight || 480), pos = l => ({ x: (1 - (l[11].x + l[12].x) / 2) * asp, y: (l[11].y + l[12].y) / 2, s: max(abs(l[11].x - l[12].x) * asp, .06) });
+    let L = found.filter(l => (l[11].visibility ?? 1) > .4 && (l[12].visibility ?? 1) > .4).map(l => ({ l, ...pos(l) }));
+    if (L.length > 1 && hypot(L[0].x - L[1].x, L[0].y - L[1].y) < L[0].s * .5) L = [L[0]]; // 同一個人被抓到兩次
+    if (!L.length) return;
+    const [a, b] = this.bodies, d = (q, t) => { if (!t.lm) return null; const u = t.lm; return hypot(q.x - (u[11].x + u[12].x) / 2, q.y - (u[11].y + u[12].y) / 2); };
+    if (L.length > 1) {
+      L.sort((p, q) => p.x - q.x); const k = [d(L[0], a), d(L[1], b), d(L[1], a), d(L[0], b)].map(v => v ?? 0);
+      if (k[0] + k[1] > k[2] + k[3]) L.reverse(); a.feed(L[0].l, dt); b.feed(L[1].l, dt); return;
+    }
+    const q = L[0], da = d(q, a), db = d(q, b); let t;
+    if (da !== null && db !== null) t = da <= db ? a : b; else if (da === null && db === null) t = q.x < asp / 2 ? a : b; else { const [known, dist, other] = da !== null ? [a, da, b] : [b, db, a]; t = known.visible && dist > q.s * 1.5 ? other : known; }
+    t.feed(q.l, dt);
+  }
+
+  drawPreview(c, W, H, cols) {
     const w = this.v.videoWidth, h = this.v.videoHeight; if (!w) return;
     const k = max(W / w, H / h), ox = (W - w * k) / 2, oy = (H - h * k) / 2;
     c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(this.v, ox, oy, w * k, h * k); c.restore();
-    if (!this.visible) return;
-    const q = i => [ox + this.lm[i].x * h * k, oy + this.lm[i].y * h * k];
+    this.active.forEach((bd, n) => { if (bd.visible) this.bones(c, bd, W, k, ox, oy, h, cols[n], this.count > 1 ? `${n + 1}P` : ''); });
+  }
+  bones(c, bd, W, k, ox, oy, h, col, tag) {
+    const q = i => [ox + bd.lm[i].x * h * k, oy + bd.lm[i].y * h * k];
     c.lineCap = c.lineJoin = 'round';
     for (const [lw, s] of [[W * .045, '#1a1235'], [W * .022, col]]) { c.lineWidth = lw; c.strokeStyle = s; c.beginPath(); for (const ch of [[15, 13, 11, 12, 14, 16]]) ch.forEach((i, n) => c[n ? 'lineTo' : 'moveTo'](...q(i))); c.stroke(); }
     c.fillStyle = '#fff'; for (const i of [15, 16]) { c.beginPath(); c.arc(...q(i), W * .035, 0, 7); c.fill(); }
+    if (tag) { const [x, y] = q(0), f = W * .07; c.font = `900 ${f}px GoRound,sans-serif`; c.textAlign = 'center'; c.lineWidth = f * .3; c.strokeStyle = '#1a1235'; c.strokeText(tag, x, y - bd.sw * h * k * .75); c.fillStyle = col; c.fillText(tag, x, y - bd.sw * h * k * .75); }
   }
 }
 function turn(a, b, k) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
