@@ -108,7 +108,7 @@ const localGet = () => { try { return +localStorage.getItem('sh-best'); } catch 
 
 function snapshot() {
   // 只拍必殺技特寫那一格，照片留在頁面裡
-  const s = document.createElement('canvas'), h = cv.height * .5, w = Math.min(cv.width, h * 2); s.width = 1000; s.height = 1000 * h / w; s.getContext('2d').drawImage(cv, 0, cv.height * .25, w, h, 0, 0, s.width, s.height); game.snap = s.toDataURL('image/jpeg', .88);
+  const s = document.createElement('canvas'), h = cv.height * .5, w = cv.width; s.width = 1000; s.height = 1000 * h / w; s.getContext('2d').drawImage(cv, 0, cv.height * .25, w, h, 0, 0, s.width, s.height); game.snap = s.toDataURL('image/jpeg', .88);
 }
 
 /* ---- 每一格 ---- */
