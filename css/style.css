@@ -1,0 +1,79 @@
+@font-face{font-family:Dela;src:url(../fonts/dela.woff2) format("woff2");font-display:block}
+@font-face{font-family:GoRound;src:url(../fonts/goround.woff2) format("woff2");font-weight:200 900;font-display:swap}
+:root{--ink:#1a1235;--sun:#ffd23e;--red:#f0342c;--paper:#fffaf0;--hero:#ffd23e}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#2fb4f0;color:var(--ink);font:700 18px/1.5 GoRound,"PingFang TC",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cam{position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}
+.screen,#play{display:none;position:fixed;inset:0}
+body[data-screen=title] #title,body[data-screen=select] #select,body[data-screen=calib] #calib,body[data-screen=result] #result{display:flex}
+body[data-screen=play] #play{display:block;pointer-events:none}
+#play button{pointer-events:auto}
+.screen{flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,20px);text-align:center;overflow:auto;touch-action:pan-y;padding:max(16px,env(safe-area-inset-top)) 24px max(16px,env(safe-area-inset-bottom))}
+h1,h2{font-family:Dela,"PingFang TC",sans-serif;font-weight:400;line-height:1.1;color:#fff;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;text-wrap:balance}
+h2{font-size:clamp(30px,5vmin,52px)}
+h1{transform:rotate(-4deg);margin-bottom:1vh}
+h1 span,h1 b{display:block;font-weight:400}
+h1 span{font-size:clamp(44px,10vmin,96px);color:var(--sun)}
+h1 b{font-size:clamp(64px,17vmin,168px);letter-spacing:-.02em}
+.lead{font-weight:900;font-size:clamp(18px,2.8vmin,26px);background:var(--paper);border:4px solid var(--ink);padding:.3em .9em;border-radius:12px}
+.fine{font-size:15px;color:#fff;background:rgba(26,18,53,.72);padding:.2em .9em;border-radius:99px}
+.note{background:var(--sun);border:4px solid var(--ink);border-radius:12px;padding:.5em 1em;max-width:32em}
+.btn{font:900 clamp(20px,3vmin,28px)/1 GoRound,"PingFang TC",sans-serif;color:var(--ink);background:var(--sun);border:5px solid var(--ink);border-radius:18px;padding:.62em 1.1em;box-shadow:0 7px 0 var(--ink);cursor:pointer;min-height:60px;touch-action:manipulation}
+.btn.big{font-family:Dela,"PingFang TC",sans-serif;font-weight:400;letter-spacing:.04em;font-size:clamp(26px,4.4vmin,42px);background:var(--red);color:#fff}
+.btn.alt{background:var(--paper)}
+.btn:active{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}
+:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:center;padding-bottom:7px}
+
+.cards{display:flex;gap:clamp(8px,1.4vw,16px);width:min(1080px,100%)}
+.card{flex:1;min-width:0;border:5px solid var(--ink);border-radius:20px;padding:0 0 8px;background:var(--c);font:900 clamp(20px,3.4vmin,32px)/1.1 GoRound,"PingFang TC",sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 6px 0 var(--ink);transition:transform .18s cubic-bezier(.2,1.6,.4,1);touch-action:manipulation}
+.card canvas{width:100%;aspect-ratio:200/270;display:block}
+.card small{display:block;font:800 clamp(12px,1.9vmin,16px)/1.4 GoRound,"PingFang TC",sans-serif}
+.card[aria-checked=true]{transform:translateY(-8px) scale(1.04);background:var(--paper);box-shadow:0 14px 0 var(--ink)}
+.moves{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);width:min(1080px,100%);background:var(--paper);border:5px solid var(--ink);border-radius:20px;text-align:left}
+.moves li{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:12px 16px}
+.moves li+li{border-left:4px solid var(--ink)}
+.moves svg{width:58px;height:58px;grid-row:span 3;color:var(--ink)}
+.moves i{font-style:normal;font-size:15px;font-weight:800;color:#5d5680}
+.moves b{font:900 clamp(20px,2.9vmin,27px)/1.2 GoRound,"PingFang TC",sans-serif}
+.moves span{font-size:16px;line-height:1.35}
+
+#calib{background:rgba(26,18,53,.5)}
+.mirror{position:relative;border:6px solid var(--ink);border-radius:24px;overflow:hidden;background:var(--ink);height:min(46vh,480px);aspect-ratio:4/3;max-width:92vw}
+.mirror canvas{width:100%;height:100%;display:block;object-fit:cover}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(90px,24vmin,220px)/1 Dela,sans-serif;color:var(--sun);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+.tries{list-style:none;padding:0;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.tries li{background:var(--paper);border:5px solid var(--ink);border-radius:18px;padding:8px 18px 10px;font-weight:900;font-size:19px;min-width:130px}
+.tries svg{display:block;width:72px;height:72px;margin:auto}
+.tries li.ok{background:#6fe06a}
+
+.top{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:10px}
+.ico{width:56px;height:56px;border-radius:16px;border:4px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:0;cursor:pointer}
+.ico svg{width:30px;height:30px;fill:var(--ink)}
+#mini{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(120px,18vmin,190px);border:4px solid var(--ink);border-radius:16px;background:var(--ink)}
+body.touch #mini{display:none}
+.acts{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:flex-end}
+.act{--v:0;position:relative;width:clamp(92px,14vmin,124px);aspect-ratio:1;border-radius:50%;border:5px solid var(--ink);padding:0;cursor:pointer;color:var(--ink);background:conic-gradient(var(--hero) calc(var(--v)*1%),#d9d3e6 0);touch-action:manipulation}
+.act.ult{width:clamp(108px,17vmin,150px)}
+.act svg{width:56%;height:56%;margin-top:-12%}
+.act span{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;background:var(--paper);border:4px solid var(--ink);border-radius:10px;padding:1px 9px;font:900 18px/1.3 GoRound,"PingFang TC",sans-serif}
+.act.ready{animation:pulse .7s infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+.hint{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--paper);border:4px solid var(--ink);border-radius:14px;padding:.25em .9em;font-weight:900;font-size:clamp(17px,2.6vmin,22px);opacity:0;transition:opacity .3s;max-width:44vw;text-align:center}
+.hint.on{opacity:1}
+.over{position:absolute;inset:0;background:rgba(26,18,53,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;pointer-events:auto;text-align:center;padding:24px}
+
+#result{background:rgba(26,18,53,.45)}
+#shotBox{background:var(--paper);border:6px solid var(--ink);border-radius:8px;padding:10px 10px 6px;transform:rotate(-2deg);max-width:min(560px,90vw)}
+#shotBox img{display:block;width:100%;max-height:40vh;object-fit:cover;border:4px solid var(--ink);-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+#shotBox figcaption{font-size:16px;padding-top:4px}
+#stats{display:flex;background:var(--paper);border:5px solid var(--ink);border-radius:18px;overflow:hidden}
+#stats div{padding:8px 26px}#stats div+div{border-left:4px solid var(--ink)}
+#stats dt{font-size:16px}#stats dd{font:400 clamp(24px,4vmin,38px)/1.1 Dela,sans-serif;font-variant-numeric:tabular-nums}
+
+@media (orientation:portrait){.moves{grid-template-columns:1fr}.moves li+li{border-left:0;border-top:4px solid var(--ink)}.hint{bottom:210px;max-width:86vw}}
+@media (max-width:600px){.cards{flex-wrap:wrap;justify-content:center}.card{flex:0 0 30%}.moves svg{width:40px;height:40px}.moves li{padding:6px 12px}.hint{bottom:170px}#mini{width:100px}#stats div{padding:8px 14px}}
+@media (max-height:520px){.card canvas{aspect-ratio:200/150}.moves span,.fine{display:none}.moves svg{width:36px;height:36px}.moves li{padding:4px 12px}}
+@media (prefers-reduced-motion:reduce){.act.ready{animation:none}.card{transition:none}}

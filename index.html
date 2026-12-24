@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>變身！超級英雄｜用 iPad 鏡頭飛天打怪</title>
+<meta name="description" content="站到 iPad 前面，你的臉會戴上英雄頭盔。伸手就發射，雙手舉高放必殺技，5 位英雄 15 種招式。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="變身！超級英雄｜用 iPad 鏡頭飛天打怪">
+<meta property="og:description" content="站到 iPad 前面就變身！伸手發射、雙手舉高放必殺技，5 位英雄 15 種招式，免費免安裝。">
+<meta property="og:url" content="https://timemap26-sudo.github.io/super_hero/">
+<meta property="og:image" content="https://timemap26-sudo.github.io/super_hero/promo/fb-preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="五位超級英雄飛在城市上空，迎戰戴皇冠的章魚王">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2fb4f0">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="超級英雄">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="title">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="body" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="17" r="8" fill="currentColor" stroke="none"/><path d="M32 33v18M22 33h20"/></g>
+  <symbol id="g-point" viewBox="0 0 64 64"><use href="#body"/><path d="M42 33h18M22 33l-7 9 3 9" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-cross" viewBox="0 0 64 64"><circle cx="32" cy="13" r="8" fill="currentColor"/><path d="M20 56 47 30M44 56 17 30" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></symbol>
+  <symbol id="g-up" viewBox="0 0 64 64"><use href="#body" y="6"/><path d="M22 39 12 26 14 8M42 39l10-13-2-18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<canvas id="game"></canvas>
+<video id="cam" playsinline muted></video>
+
+<section class="screen" id="title">
+  <h1><span>變身！</span><b>超級英雄</b></h1>
+  <p class="lead">站到 iPad 前面，用身體飛天打怪</p>
+  <button class="btn big" id="go">選英雄</button>
+  <p class="note" id="inapp" hidden>鏡頭在這個 App 裡可能打不開，請點右上角選單，改用 Safari 開啟。</p>
+</section>
+
+<section class="screen" id="select">
+  <h2>你要當誰？</h2>
+  <div class="cards" id="cards" role="radiogroup" aria-label="選擇英雄"></div>
+  <ul class="moves" id="moves"></ul>
+  <div class="row"><button class="btn big" id="startCam">用鏡頭玩</button><button class="btn alt" id="startTouch">用手指玩</button></div>
+  <p class="fine">鏡頭畫面只在這台 iPad 上處理，不會上傳，也不會錄影。</p>
+</section>
+
+<section class="screen" id="calib">
+  <div class="mirror"><canvas id="mirror" width="640" height="480"></canvas><div class="count" id="count"></div></div>
+  <h2 id="calMsg">正在打開鏡頭</h2>
+  <p class="lead" id="calSub">第一次要下載體感模型，請等一下。</p>
+  <ul class="tries" id="tries" hidden>
+    <li data-k="aim"><svg><use href="#g-point"/></svg>伸手發射</li><li data-k="cross"><svg><use href="#g-cross"/></svg>雙手交叉</li><li data-k="up"><svg><use href="#g-up"/></svg>雙手舉高</li>
+  </ul>
+  <div class="row"><button class="btn" id="calGo" hidden>直接開始</button><button class="btn" id="calRetry" hidden>再試一次</button><button class="btn alt" id="calTouch">改用手指玩</button></div>
+</section>
+
+<section id="play">
+  <div class="top"><button class="ico" id="mute" aria-label="聲音開關"></button><button class="ico" id="pause" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+  <canvas id="mini" width="240" height="180"></canvas>
+  <div class="acts"><button class="act" id="bSkill"><svg><use href="#g-cross"/></svg><span></span></button><button class="act ult" id="bUlt"><svg><use href="#g-up"/></svg><span></span></button></div>
+  <div class="hint" id="hint"></div>
+  <div class="over" id="lost" hidden><h2>看不到你</h2><p class="lead">退後一點，讓鏡頭看到頭和雙手</p></div>
+  <div class="over" id="menu" hidden><h2>暫停</h2><button class="btn big" id="resume">繼續</button><button class="btn alt" id="recal">重新對準位置</button><button class="btn alt" id="quit">換英雄</button></div>
+</section>
+
+<section class="screen" id="result">
+  <h2 id="rTitle"></h2>
+  <figure id="shotBox"><img id="shot" alt="你放必殺技的那一刻"><figcaption>長按照片可以存起來</figcaption></figure>
+  <dl id="stats"></dl>
+  <div class="row"><button class="btn big" id="again"></button><button class="btn alt" id="other">換英雄</button></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body></html>
