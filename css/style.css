@@ -54,6 +54,11 @@ h1 b{font-size:clamp(64px,17vmin,168px);letter-spacing:-.02em}
 .ico svg{width:30px;height:30px;fill:var(--ink)}
 #mini{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(120px,18vmin,190px);border:4px solid var(--ink);border-radius:16px;background:var(--ink)}
 body.touch #mini{display:none}
+body.duo #mini{left:50%;transform:translateX(-50%)}
+body.duo .s0 .acts{right:auto;left:max(16px,env(safe-area-inset-left));flex-direction:row-reverse}
+.s1{display:none}body.duo .s1{display:block}
+.s1 .team{left:auto;right:max(14px,env(safe-area-inset-right))}
+.s1 .mate[aria-pressed=true]{transform:translateX(-8px) scale(1.16)}
 .acts{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:flex-end}
 .act{--v:0;position:relative;width:clamp(92px,14vmin,124px);aspect-ratio:1;border-radius:50%;border:5px solid var(--ink);padding:0;cursor:pointer;color:var(--ink);background:conic-gradient(var(--hero) calc(var(--v)*1%),#d9d3e6 0);touch-action:manipulation}
 .act.ult{width:clamp(108px,17vmin,150px)}
@@ -85,3 +90,22 @@ body.touch #mini{display:none}
 .mate canvas{width:100%;height:100%;display:block}
 .mate[aria-pressed=true]{opacity:1;transform:translateX(8px) scale(1.16);box-shadow:0 0 0 4px #fff}
 @media (max-height:520px){.team{gap:3px}.mate{width:36px}.swaptip{display:none}}
+
+.mode{display:flex;border:5px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--paper);flex:none}
+.mode button{border:0;background:none;font:900 clamp(18px,2.8vmin,24px)/1 GoRound,"PingFang TC",sans-serif;color:var(--ink);padding:.6em 1.2em;min-height:50px;cursor:pointer}
+.mode button+button{border-left:4px solid var(--ink)}
+.mode button[aria-pressed=true]{background:var(--sun)}
+.card{position:relative}
+.badges{position:absolute;top:8px;left:8px;display:flex;gap:5px;z-index:1}
+.badges b,.who b{background:#ffd23e;border:3px solid var(--ink);border-radius:9px;padding:0 .4em;font:900 clamp(15px,2.4vmin,21px)/1.4 GoRound,sans-serif}
+.badges .p2,.who .p2{background:#5fe3ff}
+.tries li{position:relative}
+.who{display:none;justify-content:center;gap:5px;margin-top:3px}.who b{opacity:.25;font-size:15px}.who b.on{opacity:1}
+body.duo .who{display:flex}
+body.duo.cam .hint{bottom:calc(clamp(120px,18vmin,190px)*.75 + 32px)}
+@media (max-width:900px){body.duo .hint{bottom:210px;max-width:86vw}body.duo .act{width:84px}body.duo .act.ult{width:98px}body.duo .acts{gap:8px}}
+@media (max-width:600px){body.duo .act{width:62px}body.duo .act.ult{width:72px}body.duo .act span{font-size:12px;padding:0 4px}}
+.screen{justify-content:safe center}
+.head{padding:0 0 6px;gap:14px 28px}
+.card canvas{max-height:29vh;object-fit:contain}
+@media (orientation:landscape){#select{gap:clamp(8px,1.6vh,18px)}}

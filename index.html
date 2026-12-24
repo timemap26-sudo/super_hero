@@ -7,7 +7,7 @@
 <meta name="description" content="站到 iPad 前面，你的臉會戴上英雄頭盔。伸手就發射，雙手舉高放必殺技，5 位英雄 15 種招式。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="變身！超級英雄｜用 iPad 鏡頭飛天打怪">
-<meta property="og:description" content="站到 iPad 前面就變身！伸手發射、雙手舉高放必殺技，5 位英雄 15 種招式，免費免安裝。">
+<meta property="og:description" content="站到 iPad 前面就變身！伸手發射、雙手舉高放必殺技，5 位英雄 15 種招式，還能兩人一起玩，免費免安裝。">
 <meta property="og:url" content="https://timemap26-sudo.github.io/super_hero/">
 <meta property="og:image" content="https://timemap26-sudo.github.io/super_hero/promo/fb-preview.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -40,7 +40,7 @@
 </section>
 
 <section class="screen" id="select">
-  <h2>你要當誰？</h2>
+  <div class="row head"><h2 id="whoTitle">你要當誰？</h2><div class="mode" role="group" aria-label="人數"><button id="solo" aria-pressed="true">1 個人</button><button id="duo" aria-pressed="false">2 個人一起</button></div></div>
   <div class="cards" id="cards" role="radiogroup" aria-label="選擇英雄"></div>
   <ul class="moves" id="moves"></ul>
   <p class="lead swaptip"><svg><use href="#g-hips"/></svg>玩到一半，雙手叉腰就能變身成下一位</p>
@@ -60,9 +60,8 @@
 
 <section id="play">
   <div class="top"><button class="ico" id="mute" aria-label="聲音開關"></button><button class="ico" id="pause" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
-  <div class="team" id="team" role="group" aria-label="變身成其他英雄"></div>
+  <div id="side0" class="side s0"></div><div id="side1" class="side s1"></div>
   <canvas id="mini" width="240" height="180"></canvas>
-  <div class="acts"><button class="act" id="bSkill"><svg><use href="#g-cross"/></svg><span></span></button><button class="act ult" id="bUlt"><svg><use href="#g-up"/></svg><span></span></button></div>
   <div class="hint" id="hint"></div>
   <div class="over" id="lost" hidden><h2>看不到你</h2><p class="lead">退後一點，讓鏡頭看到頭和雙手</p></div>
   <div class="over" id="menu" hidden><h2>暫停</h2><button class="btn big" id="resume">繼續</button><button class="btn alt" id="recal">重新對準位置</button><button class="btn alt" id="quit">換英雄</button></div>
